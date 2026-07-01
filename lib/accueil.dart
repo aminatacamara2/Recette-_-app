@@ -1,40 +1,60 @@
 import 'package:flutter/material.dart';
+import 'database/database_helper.dart';
 import 'recette.dart';
 import 'detail_recette.dart';
+import 'ajout_recette.dart';
 
-final List<Recette> recettes = [
-  Recette(
-    nom: "Pizza",
-    image: "assets/Pizza.jpg",
-    description: "Délicieuse pizza au fromage.",
-    ingredients: "Pâte, fromage, tomate, olives",
-    prix: 5000,
-  ),
-  Recette(
-    nom: "Burger",
-    image: "assets/Beurguer.jpg",
-    description: "Burger savoureux avec viande et légumes.",
-    ingredients: "Pain, viande, salade, tomate",
-    prix: 3500,
-  ),
-  Recette(
-    nom: "Tacos",
-    image: "assets/Tacos.jpg",
-    description: "Tacos mexicain très apprécié.",
-    ingredients: "Galette, viande, fromage, sauce",
-    prix: 4000,
-  ),
-  Recette(
-    nom: "Norvégien",
-    image: "assets/Novergien.jpg",
-    description: "Recette spéciale norvégienne.",
-    ingredients: "Saumon, pommes de terre, crème",
-    prix: 6000,
-  ),
-];
-
-class AccueilPage extends StatelessWidget {
+class AccueilPage extends StatefulWidget {
   const AccueilPage({super.key});
+
+  @override
+  State<AccueilPage> createState() => _AccueilPageState();
+}
+
+class _AccueilPageState extends State<AccueilPage> {
+  List<Recette> recettes = [];
+
+  @override
+  void initState() {
+    super.initState();
+    chargerRecettes();
+  }
+
+  Future<void> chargerRecettes() async {
+    recettes = await DatabaseHelper.instance.lireRecettes();
+    setState(() {});
+  }
+
+  Future<void> supprimer(int id) async {
+    await DatabaseHelper.instance.supprimerRecette(id);
+    chargerRecettes();
+  }
+
+  Future<void> ouvrirAjout() async {
+    final resultat = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const AjoutRecette(),
+      ),
+    );
+
+    if (resultat == true) {
+      chargerRecettes();
+    }
+  }
+
+  Future<void> ouvrirModification(Recette recette) async {
+    final resultat = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AjoutRecette(recette: recette),
+      ),
+    );
+
+    if (resultat == true) {
+      chargerRecettes();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,58 +65,78 @@ class AccueilPage extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-            onPressed: () {},
-          ),
+            onPressed: ouvrirAjout,
+          )
         ],
       ),
-      body: ListView.builder(
+
+      body: recettes.isEmpty
+          ? const Center(
+        child: Text(
+          "Aucune recette enregistrée",
+          style: TextStyle(fontSize: 18),
+        ),
+      )
+          : ListView.builder(
         itemCount: recettes.length,
         itemBuilder: (context, index) {
+          final recette = recettes[index];
+
           return Card(
             margin: const EdgeInsets.all(10),
             elevation: 5,
             child: Column(
               children: [
+
                 ListTile(
                   leading: Image.asset(
-                    recettes[index].image,
+                    recette.image,
                     width: 60,
                     height: 60,
                     fit: BoxFit.cover,
                   ),
-                  title: Text(recettes[index].nom),
+
+                  title: Text(recette.nom),
+
+                  subtitle: Text("${recette.prix} FCFA"),
                 ),
+
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  mainAxisAlignment:
+                  MainAxisAlignment.spaceEvenly,
                   children: [
+
                     TextButton(
+                      child: const Text("Détails"),
                       onPressed: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) =>
-                                DetailRecette(recette: recettes[index]),
+                            builder: (_) =>
+                                DetailRecette(recette: recette),
                           ),
                         );
                       },
-                      child: const Text("Détails"),
                     ),
+
                     TextButton(
-                      onPressed: () {},
-                      child: const Text("Commander"),
-                    ),
-                    TextButton(
-                      onPressed: () {},
                       child: const Text("Modifier"),
+                      onPressed: () {
+                        ouvrirModification(recette);
+                      },
+                    ),
+
+                    TextButton(
+                      child: const Text(
+                        "Supprimer",
+                        style: TextStyle(
+                            color: Colors.red),
+                      ),
+                      onPressed: () {
+                        supprimer(recette.id!);
+                      },
                     ),
                   ],
-                ),
-                TextButton(
-                  onPressed: () {},
-                  child: const Text(
-                    "Supprimer",
-                    style: TextStyle(color: Colors.red),
-                  ),
                 ),
               ],
             ),
